@@ -4,7 +4,7 @@ kill-reward: 15
 # ELO removed from the victim when killed by another player.
 pvp-death-penalty: 10
 
-# Penalties for non-PvP deaths. Keys are Bukkit DamageCause names.
+# Penalties for non-PvP deaths. Keys are Bukkit DamageCause names plus special keys (CREEPER).
 death-penalties:
   ENTITY_ATTACK: 12
   ENTITY_SWEEP_ATTACK: 12
