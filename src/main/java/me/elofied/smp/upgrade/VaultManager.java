@@ -22,6 +22,7 @@ public final class VaultManager {
     public Inventory open(Player player, int slots, InventoryHolder holder) {
         int size = Math.max(9, Math.min(45, ((slots + 8) / 9) * 9));
         Inventory inventory = Bukkit.createInventory(holder, size, "§8ELO Vault");
+        if (holder instanceof UpgradeManager.ShopHolder shopHolder) shopHolder.inventory = inventory;
         File file = getFile(player.getUniqueId());
         if (file.exists()) {
             YamlConfiguration data = YamlConfiguration.loadConfiguration(file);
