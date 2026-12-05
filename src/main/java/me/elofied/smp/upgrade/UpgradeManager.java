@@ -23,6 +23,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,6 +39,8 @@ public final class UpgradeManager implements Listener {
     private final JavaPlugin plugin;
     private final EloManager elo;
     private final VaultManager vaults;
+    private final Set<String> pendingPotionExtensions = new HashSet<>();
+    private final Set<String> internalPotionExtensions = new HashSet<>();
 
     public UpgradeManager(JavaPlugin plugin, EloManager elo) {
         this.plugin = plugin;
@@ -195,17 +198,36 @@ public final class UpgradeManager implements Listener {
     @EventHandler
     public void onPotionEffect(EntityPotionEffectEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        PotionEffect effect = event.getNewEffect();
-        if (effect == null || effect.getDuration() < 1 || effect.getDuration() == Integer.MAX_VALUE) return;
-        String effectName = effect.getType().getKey().getKey();
+        PotionEffect incoming = event.getNewEffect();
+        if (incoming == null || incoming.getDuration() < 1 || incoming.getDuration() == Integer.MAX_VALUE) return;
+        String effectName = incoming.getType().getKey().getKey();
         if (!BENEFICIAL_EFFECTS.contains(effectName)) return;
         int level = elo.getUpgradeLevel(player.getUniqueId(), "POTIONS");
         if (level <= 0) return;
+
+        String marker = player.getUniqueId() + ":" + effectName;
+        if (internalPotionExtensions.contains(marker) || !pendingPotionExtensions.add(marker)) return;
         double multiplier = 1.0 + (level * plugin.getConfig().getDouble("shop.potion-duration-per-level", 0.20));
-        int extendedDuration = (int) Math.min(Integer.MAX_VALUE - 1L, Math.ceil(effect.getDuration() * multiplier));
-        if (extendedDuration <= effect.getDuration()) return;
-        event.setNewEffect(new PotionEffect(effect.getType(), extendedDuration, effect.getAmplifier(),
-                effect.isAmbient(), effect.hasParticles(), effect.hasIcon()));
+
+        // Paper's EntityPotionEffectEvent is not mutable. Extend the effect one tick
+        // after application, and guard our own replacement so it cannot loop.
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            pendingPotionExtensions.remove(marker);
+            if (!player.isOnline()) return;
+            PotionEffect active = player.getPotionEffect(incoming.getType());
+            if (active == null || active.getDuration() == Integer.MAX_VALUE) return;
+            int extendedDuration = (int) Math.min(Integer.MAX_VALUE - 1L,
+                    Math.ceil(active.getDuration() * multiplier));
+            if (extendedDuration <= active.getDuration()) return;
+
+            internalPotionExtensions.add(marker);
+            try {
+                player.addPotionEffect(new PotionEffect(active.getType(), extendedDuration, active.getAmplifier(),
+                        active.isAmbient(), active.hasParticles(), active.hasIcon()), true);
+            } finally {
+                internalPotionExtensions.remove(marker);
+            }
+        });
     }
 
     @EventHandler
