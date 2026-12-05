@@ -25,6 +25,7 @@ public final class EloManager {
         connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile.getAbsolutePath());
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS players (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, elo INTEGER NOT NULL DEFAULT 0)");
+            statement.executeUpdate("CREATE TABLE IF NOT EXISTS upgrades (uuid TEXT NOT NULL, upgrade_key TEXT NOT NULL, level INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uuid, upgrade_key))");
         }
     }
 
@@ -56,6 +57,29 @@ public final class EloManager {
             statement.executeUpdate();
         } catch (SQLException exception) {
             throw new IllegalStateException("Could not update player ELO.", exception);
+        }
+    }
+
+    public synchronized int getUpgradeLevel(UUID uuid, String key) {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT level FROM upgrades WHERE uuid = ? AND upgrade_key = ?")) {
+            statement.setString(1, uuid.toString());
+            statement.setString(2, key);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getInt("level") : 0;
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Could not read upgrade level.", exception);
+        }
+    }
+
+    public synchronized void setUpgradeLevel(UUID uuid, String key, int level) {
+        try (PreparedStatement statement = connection.prepareStatement("INSERT INTO upgrades (uuid, upgrade_key, level) VALUES (?, ?, ?) ON CONFLICT(uuid, upgrade_key) DO UPDATE SET level = excluded.level")) {
+            statement.setString(1, uuid.toString());
+            statement.setString(2, key);
+            statement.setInt(3, Math.max(0, level));
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Could not save upgrade level.", exception);
         }
     }
 
