@@ -109,12 +109,12 @@ public final class UpgradeManager implements Listener {
 
     private int getCost(String key, int nextLevel) {
         String path = "shop.prices." + key.toLowerCase() + ".base";
-        int base = plugin.getConfig().getInt(path, switch (key) {
+        int base = Math.max(1, plugin.getConfig().getInt(path, switch (key) {
             case "HEARTS" -> 250;
             case "POTIONS" -> 200;
             default -> 150;
-        });
-        double multiplier = plugin.getConfig().getDouble("shop.price-multiplier", 1.5);
+        }));
+        double multiplier = Math.max(1.0, plugin.getConfig().getDouble("shop.price-multiplier", 1.5));
         return (int) Math.ceil(base * Math.pow(multiplier, Math.max(0, nextLevel - 1)));
     }
 
@@ -197,6 +197,7 @@ public final class UpgradeManager implements Listener {
 
     @EventHandler
     public void onPotionEffect(EntityPotionEffectEvent event) {
+        if (event.isCancelled()) return;
         if (!(event.getEntity() instanceof Player player)) return;
         PotionEffect incoming = event.getNewEffect();
         if (incoming == null || incoming.getDuration() < 1 || incoming.getDuration() == Integer.MAX_VALUE) return;
