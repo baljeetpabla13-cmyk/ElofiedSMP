@@ -14,6 +14,14 @@ commands:
     description: Manage player ELO.
     usage: /eloadmin <give|take|set> <player> <amount>
     permission: elofied.admin
+  eloshop:
+    description: Open the ELO upgrade shop.
+    usage: /eloshop
+    aliases: [elos, upgrades]
+  elovault:
+    description: Open your purchased extra storage.
+    usage: /elovault
+    aliases: [vault]
 
 permissions:
   elofied.admin:
