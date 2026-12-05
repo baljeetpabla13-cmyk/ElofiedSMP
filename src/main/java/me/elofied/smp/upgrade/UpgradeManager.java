@@ -64,7 +64,8 @@ public final class UpgradeManager implements Listener {
             player.sendMessage(ChatColor.RED + "You need to buy an Extra Storage upgrade first. Use /eloshop.");
             return;
         }
-        vaults.open(player, level * 9);
+        ShopHolder holder = new ShopHolder(player.getUniqueId(), Menu.VAULT);
+        vaults.open(player, level * 9, holder);
     }
 
     public void applyHearts(Player player) {
