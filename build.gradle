@@ -27,6 +27,7 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('shadowJar') {
     archiveClassifier = ''
+    mergeServiceFiles()
     relocate 'org.sqlite', 'me.elofied.libs.sqlite'
 }
 
