@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -137,6 +138,10 @@ public final class UpgradeManager implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (!(event.getView().getTopInventory().getHolder() instanceof ShopHolder holder)) return;
+        if (!holder.owner.equals(player.getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
         if (holder.menu == Menu.SHOP) {
             event.setCancelled(true);
             if (event.getClickedInventory() != event.getView().getTopInventory()) return;
@@ -152,7 +157,30 @@ public final class UpgradeManager implements Listener {
                 int unlocked = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9;
                 if (event.getSlot() >= unlocked) event.setCancelled(true);
             }
+            Bukkit.getScheduler().runTask(plugin, () -> vaults.save(player.getUniqueId(),
+                    event.getView().getTopInventory(), elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9));
         }
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof ShopHolder holder)
+                || holder.menu != Menu.VAULT) return;
+        if (!holder.owner.equals(player.getUniqueId())) {
+            event.setCancelled(true);
+            return;
+        }
+        int unlocked = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9;
+        int topSize = event.getView().getTopInventory().getSize();
+        for (int rawSlot : event.getRawSlots()) {
+            if (rawSlot < topSize && rawSlot >= unlocked) {
+                event.setCancelled(true);
+                return;
+            }
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> vaults.save(player.getUniqueId(),
+                event.getView().getTopInventory(), unlocked));
     }
 
     @EventHandler
