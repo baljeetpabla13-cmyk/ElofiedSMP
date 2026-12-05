@@ -12,7 +12,7 @@ commands:
     aliases: [rating]
   eloadmin:
     description: Manage player ELO.
-    usage: /eloadmin <give|take|set> <player> <amount>
+    usage: /eloadmin <give|take|set> <player> <amount> | upgrade <player> <hearts|potions|storage> <0-5> | reload
     permission: elofied.admin
   eloshop:
     description: Open the ELO upgrade shop.
