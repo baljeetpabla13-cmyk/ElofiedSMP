@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -18,9 +19,9 @@ public final class VaultManager {
         this.plugin = plugin;
     }
 
-    public Inventory open(Player player, int slots) {
+    public Inventory open(Player player, int slots, InventoryHolder holder) {
         int size = Math.max(9, Math.min(45, ((slots + 8) / 9) * 9));
-        Inventory inventory = Bukkit.createInventory(null, size, "§8ELO Vault");
+        Inventory inventory = Bukkit.createInventory(holder, size, "§8ELO Vault");
         File file = getFile(player.getUniqueId());
         if (file.exists()) {
             YamlConfiguration data = YamlConfiguration.loadConfiguration(file);
