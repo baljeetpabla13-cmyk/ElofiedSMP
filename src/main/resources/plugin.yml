@@ -1,0 +1,21 @@
+name: ElofiedSMP
+version: '1.0.0'
+main: me.elofied.smp.ElofiedSMP
+api-version: '1.21.11'
+description: ELO, death penalties, and upgrade progression for ElofiedSMP.
+author: baljeetpabla13-cmyk
+
+commands:
+  elo:
+    description: View your ELO or check the leaderboard.
+    usage: /elo [top]
+    aliases: [rating]
+  eloadmin:
+    description: Manage player ELO.
+    usage: /eloadmin <give|take|set> <player> <amount>
+    permission: elofied.admin
+
+permissions:
+  elofied.admin:
+    description: Allows administration of player ELO.
+    default: op
