@@ -29,7 +29,7 @@ public final class ElofiedSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new EloDeathListener(this, eloManager), this);
         getServer().getPluginManager().registerEvents(upgradeManager, this);
         Objects.requireNonNull(getCommand("elo")).setExecutor(new EloCommand(this, eloManager));
-        Objects.requireNonNull(getCommand("eloadmin")).setExecutor(new EloAdminCommand(eloManager));
+        Objects.requireNonNull(getCommand("eloadmin")).setExecutor(new EloAdminCommand(this, eloManager));
         Objects.requireNonNull(getCommand("eloshop")).setExecutor(new me.elofied.smp.command.UpgradeCommand(upgradeManager, false));
         Objects.requireNonNull(getCommand("elovault")).setExecutor(new me.elofied.smp.command.UpgradeCommand(upgradeManager, true));
         getLogger().info("ElofiedSMP has been enabled.");
