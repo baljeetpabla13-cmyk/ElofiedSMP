@@ -18,6 +18,8 @@ jobs:
           java-version: '25'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
       - name: Build shaded plugin
         run: gradle build
       - name: Upload plugin JAR
