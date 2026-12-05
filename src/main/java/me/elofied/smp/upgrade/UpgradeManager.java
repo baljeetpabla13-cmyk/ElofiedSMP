@@ -223,7 +223,7 @@ public final class UpgradeManager implements Listener {
     public static final class ShopHolder implements InventoryHolder {
         private final UUID owner;
         private final Menu menu;
-        private Inventory inventory;
+        Inventory inventory;
 
         private ShopHolder(UUID owner, Menu menu) {
             this.owner = owner;
