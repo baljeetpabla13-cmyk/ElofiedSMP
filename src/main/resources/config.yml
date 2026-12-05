@@ -21,6 +21,7 @@ death-penalties:
   CONTACT: 15
   BLOCK_EXPLOSION: 15
   ENTITY_EXPLOSION: 15
+  CREEPER: 13
   STARVATION: 15
   POISON: 15
   MAGIC: 15
@@ -35,3 +36,15 @@ death-penalties:
 
 default-death-penalty: 15
 leaderboard-size: 10
+
+# Upgrade shop defaults. Prices rise by the multiplier for each new level.
+shop:
+  price-multiplier: 1.5
+  potion-duration-per-level: 0.20
+  prices:
+    hearts:
+      base: 250
+    potions:
+      base: 200
+    storage:
+      base: 150
