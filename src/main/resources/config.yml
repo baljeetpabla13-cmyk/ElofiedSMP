@@ -1,0 +1,37 @@
+# ELO awarded to the killer for a player kill.
+kill-reward: 15
+
+# ELO removed from the victim when killed by another player.
+pvp-death-penalty: 10
+
+# Penalties for non-PvP deaths. Keys are Bukkit DamageCause names.
+death-penalties:
+  ENTITY_ATTACK: 12
+  ENTITY_SWEEP_ATTACK: 12
+  PROJECTILE: 12
+  FALL: 15
+  FALLING_BLOCK: 15
+  FIRE: 15
+  FIRE_TICK: 15
+  HOT_FLOOR: 15
+  DROWNING: 15
+  LAVA: 18
+  VOID: 15
+  SUFFOCATION: 15
+  CONTACT: 15
+  BLOCK_EXPLOSION: 15
+  ENTITY_EXPLOSION: 15
+  STARVATION: 15
+  POISON: 15
+  MAGIC: 15
+  WITHER: 15
+  FREEZE: 15
+  CRAMMING: 15
+  DRAGON_BREATH: 15
+  LIGHTNING: 15
+  WORLD_BORDER: 15
+  KILL: 10
+  CUSTOM: 10
+
+default-death-penalty: 15
+leaderboard-size: 10
