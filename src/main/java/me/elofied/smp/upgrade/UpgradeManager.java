@@ -28,7 +28,10 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class UpgradeManager implements Listener {
-    private static final int MAX_LEVEL = 5;
+    private static final int POTION_MAX_LEVEL = 5;
+    private static final int STORAGE_MAX_LEVEL = 6;
+    private static final int MAX_VAULT_SLOTS = 54;
+    private static final int MAX_POTION_TICKS = 8 * 60 * 20;
     private static final Set<String> BENEFICIAL_EFFECTS = Set.of(
             "speed", "haste", "strength", "instant_health", "jump_boost",
             "regeneration", "resistance", "fire_resistance", "water_breathing",
@@ -53,23 +56,24 @@ public final class UpgradeManager implements Listener {
         Inventory inventory = Bukkit.createInventory(holder, 27, "§8ELO Upgrade Shop");
         holder.inventory = inventory;
         inventory.setItem(11, upgradeItem(Material.GOLDEN_APPLE, "§cExtra Hearts", "HEARTS", player,
-                "§7Adds §c+2 max health §7(1 heart) per level.", "§7Maximum: 5 levels"));
+                "§7Adds §c+2 max health §7(1 heart) per level.", "§7Unlimited upgrades; resets on death."));
         inventory.setItem(13, upgradeItem(Material.POTION, "§dPotion Duration", "POTIONS", player,
-                "§7Makes positive potion effects last longer.", "§7+20% duration per level"));
+                "§7Makes positive potion effects last longer.", "§7+20% duration per level; 8-minute cap."));
         inventory.setItem(15, upgradeItem(Material.ENDER_CHEST, "§bExtra Storage", "STORAGE", player,
-                "§7Unlocks a private ELO vault.", "§7+9 storage slots per level"));
+                "§7Unlocks a private ELO vault.", "§76 rows maximum (54 slots)."));
         inventory.setItem(22, namedItem(Material.BARRIER, "§cClose", List.of("§7Close this menu.")));
         player.openInventory(inventory);
     }
 
     public void openVault(Player player) {
-        int level = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE");
-        if (level <= 0) {
+        int level = Math.min(STORAGE_MAX_LEVEL, elo.getUpgradeLevel(player.getUniqueId(), "STORAGE"));
+        int slots = Math.min(MAX_VAULT_SLOTS, level * 9);
+        if (slots <= 0) {
             player.sendMessage(ChatColor.RED + "You need to buy an Extra Storage upgrade first. Use /eloshop.");
             return;
         }
         ShopHolder holder = new ShopHolder(player.getUniqueId(), Menu.VAULT);
-        vaults.open(player, level * 9, holder);
+        vaults.open(player, slots, holder);
     }
 
     public void applyHearts(Player player) {
@@ -81,13 +85,22 @@ public final class UpgradeManager implements Listener {
         if (player.getHealth() > newMaximum) player.setHealth(newMaximum);
     }
 
+    private int maxLevel(String key) {
+        return switch (key) {
+            case "POTIONS" -> POTION_MAX_LEVEL;
+            case "STORAGE" -> STORAGE_MAX_LEVEL;
+            default -> Integer.MAX_VALUE;
+        };
+    }
+
     private ItemStack upgradeItem(Material material, String name, String key, Player player, String... description) {
         int level = elo.getUpgradeLevel(player.getUniqueId(), key);
+        int maximum = maxLevel(key);
         int cost = getCost(key, level + 1);
         List<String> lore = new java.util.ArrayList<>(List.of(description));
         lore.add("");
-        lore.add("§7Current level: §e" + level + "§7/§e" + MAX_LEVEL);
-        if (level >= MAX_LEVEL) lore.add("§aMAX LEVEL");
+        lore.add("§7Current level: §e" + level + (maximum == Integer.MAX_VALUE ? "" : "§7/§e" + maximum));
+        if (level >= maximum) lore.add("§aMAX LEVEL");
         else {
             lore.add("§7Next level: §e" + (level + 1));
             lore.add("§7Cost: §6" + cost + " ELO");
@@ -115,12 +128,13 @@ public final class UpgradeManager implements Listener {
             default -> 150;
         }));
         double multiplier = Math.max(1.0, plugin.getConfig().getDouble("shop.price-multiplier", 1.5));
-        return (int) Math.ceil(base * Math.pow(multiplier, Math.max(0, nextLevel - 1)));
+        double calculated = Math.ceil(base * Math.pow(multiplier, Math.max(0, nextLevel - 1)));
+        return calculated >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) calculated;
     }
 
     private void purchase(Player player, String key) {
         int level = elo.getUpgradeLevel(player.getUniqueId(), key);
-        if (level >= MAX_LEVEL) {
+        if (level >= maxLevel(key)) {
             player.sendMessage(ChatColor.YELLOW + "That upgrade is already max level.");
             return;
         }
@@ -133,7 +147,8 @@ public final class UpgradeManager implements Listener {
         elo.addElo(player.getUniqueId(), player.getName(), -cost);
         elo.setUpgradeLevel(player.getUniqueId(), key, level + 1);
         if (key.equals("HEARTS")) applyHearts(player);
-        player.sendMessage(ChatColor.GREEN + "Purchased " + key.toLowerCase() + " upgrade level " + (level + 1) + " for " + cost + " ELO!");
+        player.sendMessage(ChatColor.GREEN + "Purchased " + key.toLowerCase() + " upgrade level "
+                + (level + 1) + " for " + cost + " ELO!");
         openShop(player);
     }
 
@@ -157,11 +172,13 @@ public final class UpgradeManager implements Listener {
             }
         } else {
             if (event.getClickedInventory() == event.getView().getTopInventory()) {
-                int unlocked = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9;
+                int unlocked = Math.min(MAX_VAULT_SLOTS,
+                        elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9);
                 if (event.getSlot() >= unlocked) event.setCancelled(true);
             }
             Bukkit.getScheduler().runTask(plugin, () -> vaults.save(player.getUniqueId(),
-                    event.getView().getTopInventory(), elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9));
+                    event.getView().getTopInventory(), Math.min(MAX_VAULT_SLOTS,
+                            elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9)));
         }
     }
 
@@ -174,7 +191,7 @@ public final class UpgradeManager implements Listener {
             event.setCancelled(true);
             return;
         }
-        int unlocked = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9;
+        int unlocked = Math.min(MAX_VAULT_SLOTS, elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9);
         int topSize = event.getView().getTopInventory().getSize();
         for (int rawSlot : event.getRawSlots()) {
             if (rawSlot < topSize && rawSlot >= unlocked) {
@@ -191,7 +208,7 @@ public final class UpgradeManager implements Listener {
         if (!(event.getPlayer() instanceof Player player)) return;
         if (!(event.getInventory().getHolder() instanceof ShopHolder holder)) return;
         if (holder.menu != Menu.VAULT) return;
-        int slots = elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9;
+        int slots = Math.min(MAX_VAULT_SLOTS, elo.getUpgradeLevel(player.getUniqueId(), "STORAGE") * 9);
         vaults.save(player.getUniqueId(), event.getInventory(), slots);
     }
 
@@ -210,14 +227,12 @@ public final class UpgradeManager implements Listener {
         if (internalPotionExtensions.contains(marker) || !pendingPotionExtensions.add(marker)) return;
         double multiplier = 1.0 + (level * plugin.getConfig().getDouble("shop.potion-duration-per-level", 0.20));
 
-        // Paper's EntityPotionEffectEvent is not mutable. Extend the effect one tick
-        // after application, and guard our own replacement so it cannot loop.
         Bukkit.getScheduler().runTask(plugin, () -> {
             pendingPotionExtensions.remove(marker);
             if (!player.isOnline()) return;
             PotionEffect active = player.getPotionEffect(incoming.getType());
             if (active == null || active.getDuration() == Integer.MAX_VALUE) return;
-            int extendedDuration = (int) Math.min(Integer.MAX_VALUE - 1L,
+            int extendedDuration = (int) Math.min(MAX_POTION_TICKS,
                     Math.ceil(active.getDuration() * multiplier));
             if (extendedDuration <= active.getDuration()) return;
 
