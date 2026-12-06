@@ -3,7 +3,6 @@ version: '1.0.0'
 main: me.elofied.smp.ElofiedSMP
 api-version: '1.21.11'
 description: ELO, death penalties, and upgrade progression for ElofiedSMP.
-author: baljeetpabla13-cmyk
 
 commands:
   elo:
@@ -12,7 +11,7 @@ commands:
     aliases: [rating]
   eloadmin:
     description: Manage player ELO.
-    usage: /eloadmin <give|take|set> <player> <amount> | upgrade <player> <hearts|potions|storage> <0-5> | reload
+    usage: /eloadmin <give|take|set> <player> <amount> | upgrade <player> <hearts|potions|storage> <level> | reload
     permission: elofied.admin
   eloshop:
     description: Open the ELO upgrade shop.
