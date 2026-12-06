@@ -1,7 +1,6 @@
 package me.elofied.smp.command;
 
 import me.elofied.smp.data.EloManager;
-import me.elofied.smp.upgrade.UpgradeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -52,9 +51,14 @@ public final class EloAdminCommand implements CommandExecutor {
             int level;
             try {
                 level = Integer.parseInt(args[3]);
-                if (level < 0 || level > 5) throw new NumberFormatException();
+                int max = switch (key) {
+                    case "POTIONS" -> 5;
+                    case "STORAGE" -> 6;
+                    default -> Integer.MAX_VALUE;
+                };
+                if (level < 0 || level > max) throw new NumberFormatException();
             } catch (NumberFormatException exception) {
-                sender.sendMessage(ChatColor.RED + "Upgrade level must be between 0 and 5.");
+                sender.sendMessage(ChatColor.RED + "Invalid level. Hearts are unlimited, potions max at 5, storage maxes at 6.");
                 return true;
             }
             eloManager.setUpgradeLevel(target.getUniqueId(), key, level);
@@ -67,14 +71,15 @@ public final class EloAdminCommand implements CommandExecutor {
                     if (online.getHealth() > maximum) online.setHealth(maximum);
                 }
             }
-            sender.sendMessage(ChatColor.GREEN + "Set " + target.getName() + "'s " + key.toLowerCase() + " upgrade to level " + level + ".");
+            sender.sendMessage(ChatColor.GREEN + "Set " + target.getName() + "'s " + key.toLowerCase()
+                    + " upgrade to level " + level + ".");
             return true;
         }
 
         if (args.length != 3) {
             sender.sendMessage(ChatColor.YELLOW + "ELO admin commands:");
             sender.sendMessage(ChatColor.GRAY + "/eloadmin <give|take|set> <player> <amount>");
-            sender.sendMessage(ChatColor.GRAY + "/eloadmin upgrade <player> <hearts|potions|storage> <0-5>");
+            sender.sendMessage(ChatColor.GRAY + "/eloadmin upgrade <player> <hearts|potions|storage> <level>");
             sender.sendMessage(ChatColor.GRAY + "/eloadmin reload");
             return true;
         }
