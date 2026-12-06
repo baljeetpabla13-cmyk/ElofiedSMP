@@ -234,7 +234,7 @@ public final class UpgradeManager implements Listener {
             if (active == null || active.getDuration() == Integer.MAX_VALUE) return;
             int extendedDuration = (int) Math.min(MAX_POTION_TICKS,
                     Math.ceil(active.getDuration() * multiplier));
-            if (extendedDuration <= active.getDuration()) return;
+            if (extendedDuration == active.getDuration()) return;
 
             internalPotionExtensions.add(marker);
             try {
